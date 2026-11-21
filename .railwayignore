@@ -1,0 +1,10 @@
+# Local data: never upload the development database
+foundry.db*
+node_modules/
+.claude/
+
+# Private keys and secrets
+.env
+
+# Separate project with its own git repo
+roast-room/
