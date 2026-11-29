@@ -114,7 +114,7 @@ function parseHash() {
   return { name: name || 'feed', arg, params: new URLSearchParams(qs) };
 }
 
-let leaveLanding = null; // stops the landing page's 3D loop when navigating away
+let leaveLanding = null; // removes the landing page's listeners when navigating away
 async function render() {
   leaveLanding?.();
   leaveLanding = null;
