@@ -8,3 +8,7 @@ node_modules/
 
 # Separate project with its own git repo
 roast-room/
+
+# Cloudflare local state and local-only variables
+.wrangler/
+.dev.vars

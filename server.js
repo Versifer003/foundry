@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
+const onDisk = import.meta.url?.startsWith('file:'); // false when bundled for Cloudflare (cf/worker.js)
+const dir = onDisk ? path.dirname(fileURLToPath(import.meta.url)) : '/';
 const publicDir = path.join(dir, 'public');
 export const STAGES = ['Idea', 'Pre-seed', 'Seed', 'Series A', 'Series B+', 'Bootstrapped'];
 export const KINDS = ['Update', 'Milestone', 'Ask', 'Team', 'Hiring', 'Insight'];
@@ -127,6 +128,7 @@ export function createApp({
     `Enter this code in Foundry to verify your email: ${code}\n\nIt expires in 15 minutes.`),
   adminEmails = process.env.ADMIN_EMAILS || '',
   trustProxy = process.env.TRUST_PROXY === '1', // set behind a reverse proxy so rate limits see the real client IP
+  ipHeader = '', // a header the platform sets to the client IP and clients can't forge, e.g. cf-connecting-ip on Cloudflare
   oauth = envOAuth(), // { github: { id, secret } }; the button shows only when both are set
   oauthFetch = fetch, // replaced in tests
 } = {}) {
@@ -272,7 +274,7 @@ export function createApp({
 
   // shortcut: in-memory, one process; use the proxy's limiter or Redis when running several servers.
   const hits = new Map();
-  setInterval(() => { for (const [k, h] of hits) if (h.at(-1) < Date.now() - 864e5) hits.delete(k); }, 600e3).unref();
+  setInterval(() => { for (const [k, h] of hits) if (h.at(-1) < Date.now() - 864e5) hits.delete(k); }, 600e3).unref?.(); // Cloudflare's timers have no unref
   const limit = (key, max, windowMs, { record = true } = {}) => {
     const now = Date.now();
     const h = (hits.get(key) || []).filter((t) => t > now - windowMs);
@@ -282,7 +284,7 @@ export function createApp({
   // Same window as limit(), but answers true/false instead of failing the request.
   const allow = (key, max, windowMs) => { try { limit(key, max, windowMs); return true; } catch { return false; } };
   // The last entry is the one our proxy appended; earlier entries come from the client and can be faked.
-  const clientIp = (req) => (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
+  const clientIp = (req) => (ipHeader && req.headers[ipHeader]) || (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
   const HOUR = 3600e3;
 
   const isBlocked = (me, other) =>
@@ -1235,7 +1237,7 @@ function seedDemo({ createUser, q, joinCompany }) {
     .run(ids[4], ids[0], 'Congrats on the round. Free for 20 minutes next week to talk about how you structured investor updates?', now - 3600e3);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (onDisk && process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
   const prod = process.env.NODE_ENV === 'production';
   if (prod) {

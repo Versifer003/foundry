@@ -114,6 +114,19 @@ Any host that runs Node 22.13+ with a persistent disk works (for example Render,
 `npm start`, health check `GET /api/health`. The server refuses to start in production if the email settings are
 missing or `APP_URL` isn't HTTPS.
 
+### Cloudflare
+
+Live at https://foundry.foundryhq.workers.dev. Files in `public/` are served as Workers static assets; `/api/*` goes
+to one Durable Object (`cf/worker.js`) that runs this same server, with the Durable Object's built-in SQLite standing
+in for `foundry.db` (`cf/sqlite.js`, aliased as `node:sqlite` in `wrangler.jsonc`). Data persists across deploys.
+
+- `npm run cf:dev`: local Cloudflare runtime on http://localhost:8787, with demo data from `.dev.vars` (`SEED_DEMO=1`).
+- `npm run cf:deploy`: publish. `NODE_ENV` and `APP_URL` are in `wrangler.jsonc`; set secrets with
+  `npx wrangler secret put RESEND_API_KEY` (same for `MAIL_FROM`, `ADMIN_EMAILS`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`).
+- Unlike `npm start`, the Worker does not refuse to run without email settings: verification codes then go to the
+  Worker's logs, so only you can complete a sign-up.
+- Password hashing (scrypt) needs more CPU than the Workers free plan allows per request; use Workers Paid.
+
 ### Sign in with GitHub
 
 Register an OAuth app on GitHub: Settings → Developer settings → OAuth Apps → New OAuth App. Use your `APP_URL` as

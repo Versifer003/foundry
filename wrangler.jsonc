@@ -1,0 +1,13 @@
+// Cloudflare deploy: `npm run cf:dev` locally, `npm run cf:deploy` to publish. See README, "Cloudflare".
+{
+  "name": "foundry",
+  "main": "cf/worker.js",
+  "compatibility_date": "2025-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": { "node:sqlite": "./cf/sqlite.js" },
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "FoundryApp" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FoundryApp"] }],
+  "observability": { "enabled": true },
+  "vars": { "NODE_ENV": "production", "APP_URL": "https://foundry.foundryhq.workers.dev" }
+}

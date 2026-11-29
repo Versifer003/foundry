@@ -637,3 +637,10 @@ test('rate limits key on the IP the proxy appended, not one the client can fake'
   for (let i = 0; i < 10; i++) assert.equal((await signup(i)).status, 200);
   assert.equal((await signup(10)).status, 429); // a new fake first entry doesn't buy a fresh limit
 });
+
+test('Cloudflare SQLite shim turns named parameters into positional ones', async () => {
+  const { compile } = await import('./cf/sqlite.js');
+  const c = compile(`SELECT * FROM t WHERE a = :me AND b = ? AND c = '12:30 :x' AND d = @id OR e = :me`);
+  assert.equal(c.sql, `SELECT * FROM t WHERE a = ? AND b = ? AND c = '12:30 :x' AND d = ? OR e = ?`);
+  assert.deepEqual(c.names, ['me', null, 'id', 'me']);
+});
