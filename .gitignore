@@ -12,3 +12,6 @@ roast-room/
 # Cloudflare local state and local-only variables
 .wrangler/
 .dev.vars
+
+# macOS folder metadata
+.DS_Store
