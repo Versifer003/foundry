@@ -6,17 +6,22 @@ import { useStorage } from './sqlite.js';
 import { createApp } from '../server.js';
 
 const PORT = 8080; // in-isolate only; nothing listens on a real port
+// One server per isolate. Cloudflare rebuilds an idle Durable Object inside the same isolate, where the
+// previous server still holds the port; listening again threw EADDRINUSE and failed every request.
+let handler = null;
 
 export class FoundryApp extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    useStorage(ctx.storage);
-    // Environment variables and secrets reach server.js through process.env.
-    const { server } = createApp({ seed: env.SEED_DEMO === '1', ipHeader: 'cf-connecting-ip' });
-    server.listen(PORT);
-    this.handler = httpServerHandler({ port: PORT });
+    useStorage(ctx.storage); // the server reads storage through the shim, so a rebuilt object re-points it here
+    if (!handler) {
+      // Environment variables and secrets reach server.js through process.env.
+      const { server } = createApp({ seed: env.SEED_DEMO === '1', ipHeader: 'cf-connecting-ip' });
+      server.listen(PORT);
+      handler = httpServerHandler({ port: PORT });
+    }
   }
-  fetch(request) { return this.handler.fetch(request, this.env, this.ctx); }
+  fetch(request) { return handler.fetch(request, this.env, this.ctx); }
 }
 
 export default {
